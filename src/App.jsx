@@ -1,19 +1,34 @@
 import React, { useState } from "react";
 import '@ant-design/v5-patch-for-react-19';
 import { Eye, View } from "lucide-react";
-import { Button, Form, Input, Modal } from "antd";
+import { Button, Form, Input, message, Modal } from "antd";
 import Password from "antd/es/input/Password";
 import { useContact } from "./zustand/useContact";
 import { nanoid } from "nanoid";
+import { useForm } from "antd/es/form/Form";
 
 
 const App = () =>{
   const [PasswordModal,setPasswordModal] = useState(false)
   const [open,setOpen] = useState(false)
   const {contacts, setContact} = useContact()
+  const [form] = useForm()
+  const [passwordForm] = useForm()
+  const [selected,setSelected] =useState(null)
 
 const unlockContact = (value) =>{
-  console.log(value)
+  if(selected.password == btoa(value.password))
+  {
+   const mobileField = document.getElementById(selected.id)
+   mobileField.innerHTML = atob(selected.mobile)
+   setPasswordModal(false)
+   message.success('Contact Unlocked')
+   passwordForm.resetFields()
+  }else{
+    message.error('Incorrect Pasword')
+  }
+  
+
 }
 
 const addContact = (value) =>{
@@ -21,11 +36,18 @@ const addContact = (value) =>{
   value.mobile = btoa(value.mobile)
   value.id = nanoid()
   setContact(value)
+  handelClose()
 }
 
 const handelClose = ()=>{
-  
+  setOpen(false)
+  form.resetFields()
 }
+
+const showPasswordModal = (value)=>{
+  setSelected(value)
+  setPasswordModal(true)
+} 
 
   return(
 
@@ -45,20 +67,24 @@ const handelClose = ()=>{
           </tr>
           </thead>
           <tbody>
-          <tr className="text-gray">
-            <td className="py-3 pl-4">1</td>
-            <td>Aman</td>
-            <td>********</td>
+            {
+              contacts.map((item,index)=>(
+              <tr className="text-gray" key={index}>
+            <td className="py-3 pl-4">{index+1}</td>
+            <td>{item.name}</td>
+            <td id={item.id}>{item.mobile}</td>
             <td>
               <div>
-               <Eye className="hover:scale-120 duration-300" onClick={()=>setPasswordModal(true)}/>
+               <Eye className="hover:scale-120 duration-300" onClick={()=>showPasswordModal(item)}/>
               </div>
             </td>
-          </tr>
+          </tr>))
+            }
+         
           </tbody>
        </table>
-       <Modal open={PasswordModal} footer={null} title="Unlock Contact" onCancel={()=>(setPasswordModal(false))}>
-        <Form layout="vertical" onFinish={unlockContact}>
+       <Modal  open={PasswordModal} footer={null} title="Unlock Contact" onCancel={()=>(setPasswordModal(false))}>
+        <Form form = {passwordForm} layout="vertical" onFinish={unlockContact}>
           <Form.Item label="Enter Contact Password" name="password" rules={[{required:true}]}>
            <Input.Password size="large" />
           </Form.Item>
@@ -67,8 +93,8 @@ const handelClose = ()=>{
           </Form.Item>
         </Form>
        </Modal>
-       <Modal open={open} footer={null} title="Add Contact" onCancel={()=>(setOpen(false))}>
-        <Form layout="vertical" onFinish={addContact}>
+       <Modal  open={open} footer={null} title="Add Contact" onCancel={handelClose}>
+        <Form form={form} layout="vertical" onFinish={addContact}>
           <Form.Item label="Enter Person Name" name="name" rules={[{required:true}]}>
            <Input size="large" />
           </Form.Item>
